@@ -125,3 +125,70 @@ document.querySelector('#admin-list').addEventListener('click', async event => {
 });
 refreshUpdates();
 setInterval(() => { if (!document.hidden) refreshUpdates(); }, 30000);
+
+/* ---------- PWA: service worker + instalación ---------- */
+
+// Registrar el service worker (solo en contexto seguro: HTTPS o localhost).
+// Las rutas son relativas para funcionar en GitHub Pages bajo /jellydia/.
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {
+      // Sin service worker la web sigue funcionando como hasta ahora.
+    });
+  });
+}
+
+const installBanner = document.querySelector('#install-banner');
+const installButton = document.querySelector('#install-button');
+const installHint = document.querySelector('#install-hint');
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+  || window.navigator.standalone === true;
+const installDismissed = () => {
+  try { return localStorage.getItem('la-butaca-install-dismissed') === '1'; }
+  catch { return false; }
+};
+let deferredInstallPrompt = null;
+
+function showInstallBanner() {
+  if (!installBanner || isStandalone || installDismissed()) return;
+  installBanner.hidden = false;
+}
+function hideInstallBanner() {
+  if (installBanner) installBanner.hidden = true;
+}
+
+// Android/Chrome: el navegador avisa cuando la app es instalable.
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (installButton) installButton.hidden = false;
+  showInstallBanner();
+});
+
+installButton?.addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  const { outcome } = await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  if (outcome === 'accepted') hideInstallBanner();
+});
+
+document.querySelector('#install-dismiss')?.addEventListener('click', () => {
+  hideInstallBanner();
+  try { localStorage.setItem('la-butaca-install-dismissed', '1'); } catch { /* sin almacenamiento, solo se oculta esta vez */ }
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  hideInstallBanner();
+});
+
+// iOS/iPadOS: Safari no ofrece beforeinstallprompt; se explica el gesto manual.
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (isIOS && !isStandalone) {
+  if (installHint) {
+    installHint.textContent = 'En Safari, toca Compartir y luego «Añadir a pantalla de inicio».';
+  }
+  showInstallBanner();
+}

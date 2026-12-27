@@ -1,0 +1,59 @@
+/* La Butaca — ajustes PWA/móvil. Se carga después de styles.css y solo
+   añade lo necesario para la instalación y el uso en el teléfono. */
+
+/* Respetar las zonas seguras (notch / barra inferior) en modo app */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+/* Banner de instalación */
+.install-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid #45463d;
+  background: #171815;
+  padding: 14px 16px;
+  margin: 0 0 34px;
+}
+.install-banner[hidden] { display: none !important; }
+.install-banner img { width: 42px; height: 42px; flex: none; }
+.install-banner-text { flex: 1; min-width: 0; }
+.install-banner-text strong {
+  display: block;
+  font: 600 15px var(--serif);
+  color: var(--cream);
+}
+.install-banner-text p {
+  margin: 4px 0 0;
+  color: #aaa89e;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.install-banner .button-primary { flex: none; }
+.install-dismiss {
+  flex: none;
+  border: 0;
+  background: none;
+  color: #77766d;
+  cursor: pointer;
+  font-size: 17px;
+  padding: 6px;
+}
+.install-dismiss:hover { color: #e88866; }
+
+@media (max-width: 560px) {
+  /* 16px en campos evita el zoom automático de iOS al enfocar */
+  .field input, .status-select { font-size: 16px; }
+  /* Objetivos táctiles más cómodos */
+  .nav-link { padding: 0 4px; }
+  .filter-button { min-height: 36px; }
+  .delete-button { min-width: 36px; min-height: 36px; }
+  .segmented span { min-height: 47px; }
+  .install-banner { flex-wrap: wrap; }
+  .install-banner .button-primary { width: 100%; text-align: center; }
+}
