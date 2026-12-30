@@ -2,7 +2,7 @@
 // Solo cachea el "app shell" propio (HTML/CSS/JS/iconos de este mismo origen).
 // Nunca cachea peticiones a Supabase ni a ningún otro origen externo:
 // los datos de peticiones y administración siempre van a la red.
-const CACHE_NAME = 'la-butaca-v3';
+const CACHE_NAME = 'la-butaca-v4';
 const APP_SHELL = [
   './',
   './index.html',
