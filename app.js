@@ -67,20 +67,49 @@ async function showView(view) {
 }
 
 document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
+function normalizeTitle(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+function showRequestMessage(text) {
+  const box = document.querySelector('#success-message');
+  box.textContent = text;
+  box.hidden = false;
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  clearTimeout(showRequestMessage.timer);
+  showRequestMessage.timer = setTimeout(() => { box.hidden = true; }, 9000);
+}
 document.querySelector('#request-form').addEventListener('submit', async event => {
   event.preventDefault();
   if (!db) return showSetupError();
-  const form = new FormData(event.currentTarget);
-  const submit = event.currentTarget.querySelector('[type="submit"]');
-  const year = String(form.get('year') || '').trim();
+  const formEl = event.currentTarget;
+  const form = new FormData(formEl);
+  const submit = formEl.querySelector('[type="submit"]');
+  if (submit.disabled) return;
+  const title = String(form.get('title')).trim();
+  const type = form.get('type');
+  const yearText = String(form.get('year') || '').trim();
+  const year = yearText ? Number(yearText) : null;
+  const originalText = submit.textContent;
   submit.disabled = true;
-  const { error } = await db.from('requests').insert({ title: String(form.get('title')).trim(), requester: String(form.get('requester')).trim(), type: form.get('type'), year: year ? Number(year) : null, image: safeImage(String(form.get('image') || '').trim()) });
-  submit.disabled = false;
-  if (error) return window.alert(error.message);
-  event.currentTarget.reset();
-  document.querySelector('#success-message').hidden = false;
-  setTimeout(() => { document.querySelector('#success-message').hidden = true; }, 4500);
-  await refreshUpdates();
+  submit.textContent = 'Enviando…';
+  try {
+    const { data: existing } = await db.from('public_updates').select('title,type,year,status').limit(100);
+    const duplicate = (existing || []).find(item => normalizeTitle(item.title) === normalizeTitle(title) && item.type === type && (item.year || null) === year);
+    if (duplicate) {
+      showRequestMessage(`⚠ «${title}» ya está en la lista (${duplicate.status}). No hace falta pedirla otra vez.`);
+      await refreshUpdates();
+      return;
+    }
+    const { error } = await db.from('requests').insert({ title, requester: String(form.get('requester')).trim(), type, year, image: safeImage(String(form.get('image') || '').trim()) });
+    if (error) return window.alert(error.message);
+    formEl.reset();
+    await refreshUpdates();
+    showRequestMessage(`✓ Solicitud enviada: «${title}» ya aparece en el listado de abajo.`);
+    document.querySelector('#recent-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } finally {
+    submit.disabled = false;
+    submit.textContent = originalText;
+  }
 });
 document.querySelector('#admin-login').addEventListener('submit', async event => {
   event.preventDefault();
